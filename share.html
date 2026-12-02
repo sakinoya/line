@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>友だちに送る</title>
+<style>
+body{font-family:-apple-system,"Hiragino Sans",sans-serif;background:#faf7f2;color:#2b2622;display:flex;align-items:center;justify-content:center;min-height:90vh;margin:0;text-align:center;padding:20px}
+p{font-size:18px;line-height:1.6}
+button{background:#b5602a;color:#fff;border:0;border-radius:12px;font-size:20px;font-weight:bold;padding:16px 28px;margin-top:16px}
+</style>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+</head>
+<body>
+<div>
+<p id="m">読み込み中…</p>
+<button id="b" style="display:none">友だちを選んで送る</button>
+</div>
+<script>
+const LIFF_ID = '2012939053-j3ztvho0';
+const EXEC = 'https://script.google.com/macros/s/AKfycbxKgd_E8ybiAxn95B9MVo4l_6juEw6QUq2_lT5EZ-AIovZWEa-zF_lXZXJsuXOLzwJ8DQ/exec';
+const m = document.getElementById('m'), b = document.getElementById('b');
+let msg = null;
+function params() {
+  let q = new URLSearchParams(location.search);
+  if (!q.get('t') && q.get('liff.state')) q = new URLSearchParams(q.get('liff.state').replace(/^[^?]*\?/, ''));
+  return q;
+}
+async function send() {
+  try {
+    const r = await liff.shareTargetPicker([msg], { isMultiple: true });
+    if (r) { m.textContent = '送りました。'; b.style.display = 'none'; setTimeout(() => liff.closeWindow(), 800); }
+    else { m.textContent = '送らずに戻りました。'; b.style.display = 'inline-block'; }
+  } catch (e) { m.textContent = '送れませんでした：' + e.message; b.style.display = 'inline-block'; }
+}
+b.onclick = send;
+liff.init({ liffId: LIFF_ID }).then(async () => {
+  const q = params();
+  const u = EXEC + '?share=1&t=' + encodeURIComponent(q.get('t') || '') + '&d=' + encodeURIComponent(q.get('d') || '') + '&k=' + encodeURIComponent(q.get('k') || '');
+  const j = await (await fetch(u)).json();
+  if (j.error) { m.textContent = j.error; return; }
+  msg = j.msg;
+  if (!liff.isApiAvailable('shareTargetPicker')) { m.textContent = 'このLINEでは送れません。LINEを最新にしてください。'; return; }
+  m.textContent = '送る準備ができました。';
+  send();
+}).catch(e => { m.textContent = '開けませんでした：' + e.message; });
+</script>
+</body>
+</html>
