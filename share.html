@@ -30,7 +30,7 @@ const m = document.getElementById('m'), b = document.getElementById('b'), w = do
 let msg = null;
 function params() {
   let q = new URLSearchParams(location.search);
-  if (!q.get('t') && !q.get('r') && q.get('liff.state')) q = new URLSearchParams(q.get('liff.state').replace(/^[^?]*\?/, ''));
+  if (!q.get('t') && !q.get('r') && !q.get('cf') && q.get('liff.state')) q = new URLSearchParams(q.get('liff.state').replace(/^[^?]*\?/, ''));
   return q;
 }
 async function send() {
@@ -72,9 +72,39 @@ async function reply(q) {
     t.parentNode.querySelectorAll('button').forEach(c => c.classList.toggle('on', c === t));
   };
 }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function cp(s) { try { navigator.clipboard.writeText(s).catch(() => { }); } catch (e) { } }
+async function pick(msg1, next, copy) {
+  b.style.display = 'none';
+  try {
+    const r = await liff.shareTargetPicker([msg1], { isMultiple: true });
+    if (r) return next();
+    b.textContent = 'もう一度開く';
+  } catch (e) { b.textContent = 'もう一度開く'; }
+  b.onclick = () => { if (copy) cp(copy); pick(msg1, next, copy); };
+  b.style.display = 'inline-block';
+}
+async function decide(q) {
+  const base = EXEC + '?cf=' + encodeURIComponent(q.get('cf')) + '&n=' + encodeURIComponent(q.get('n') || '') + '&at=' + encodeURIComponent(q.get('at') || '') + '&k=' + encodeURIComponent(q.get('k') || '') + '&x=' + encodeURIComponent(q.get('x') || '');
+  const j = await (await fetch(base)).json();
+  if (j.error) { m.textContent = j.error; return; }
+  if (!liff.isApiAvailable('shareTargetPicker')) { m.textContent = 'このLINEでは送れません。LINEを最新にしてください。'; return; }
+  const fin = () => { b.style.display = 'none'; m.textContent = '送りました。'; setTimeout(() => liff.closeWindow(), 800); };
+  const step2 = async () => {
+    if (!j.dec.length) return fin();
+    m.innerHTML = '<b style="font-size:22px">次は来れなかった人</b><br><b style="font-size:22px">' + j.dec.map(esc).join('さん、') + 'さん</b><br><small>' + esc(j.dec[0]) + 'さんの名前をコピーしたよ。検索欄に貼りつけてね</small>';
+    cp(j.dec[0]);
+    await new Promise(r => setTimeout(r, 1500));
+    pick(j.decMsg, async () => { try { await fetch(base + '&done=1'); } catch (e) { } fin(); }, j.dec[0]);
+  };
+  m.innerHTML = '<b style="font-size:22px">' + esc(j.name) + 'さんに送ってね</b><br><small>名前はコピーしてあるよ。検索欄に貼りつけてね</small>';
+  cp(j.name);
+  pick(j.msg, step2, j.name);
+}
 liff.init({ liffId: LIFF_ID }).then(async () => {
   const q = params();
   if (q.get('r')) return reply(q);
+  if (q.get('cf')) return decide(q);
   const u = EXEC + '?share=1&t=' + encodeURIComponent(q.get('t') || '') + '&d=' + encodeURIComponent(q.get('d') || '') + '&k=' + encodeURIComponent(q.get('k') || '');
   const j = await (await fetch(u)).json();
   if (j.error) { m.textContent = j.error; return; }
