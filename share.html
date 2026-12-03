@@ -9,8 +9,10 @@ body{font-family:-apple-system,"Hiragino Sans",sans-serif;background:#faf7f2;col
 p{font-size:18px;line-height:1.6}
 button{background:#b5602a;color:#fff;border:0;border-radius:12px;font-size:20px;font-weight:bold;padding:16px 28px;margin-top:16px}
 body.rep{padding:28px 16px;text-align:left}
-.it{display:flex;align-items:center;gap:8px;border-bottom:1px solid #d9d2c8;padding:10px 0;font-size:17px}
+.it{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-bottom:1px solid #d9d2c8;padding:10px 0;font-size:17px}
 .it span{flex:1}
+.it.op span{flex-basis:100%}
+.it.op button{padding:8px 12px;font-size:16px}
 .it button{margin:0;padding:8px 16px;font-size:18px;background:#fff;color:#2b2622;border:1.5px solid #2b2622;border-radius:10px}
 .it button.on{background:#2b2622;color:#fff}
 #s{width:100%;margin-top:20px}
@@ -60,15 +62,15 @@ async function reply(q) {
     else m.textContent = r.error || '送れませんでした。';
   };
   const a = q.get('a');
-  if (a === '0' || a === '1') { j.items.forEach(x => { ans[x.ymd + x.kind] = +a; }); return go(); }
-  m.textContent = '来られる日に○、来られない日に✕を押して、「返事を送る」を押してください。';
-  w.innerHTML = j.items.map((x, i) => '<div class="it"><span>' + x.label + '</span><button data-i="' + i + '" data-a="1">○</button><button data-i="' + i + '" data-a="0">✕</button></div>').join('') + '<button id="s">返事を送る</button>';
+  if (a === '0' || a === '1') { j.items.forEach(x => { ans[x.ymd + x.kind] = a; }); return go(); }
+  m.textContent = '来られる日と時間を選んで、「返事を送る」を押してください。';
+  w.innerHTML = j.items.map((x, i) => '<div class="it' + (x.opts ? ' op' : '') + '"><span>' + x.label + '</span>' + (x.opts || [['1', '○'], ['0', '✕']]).map(o => '<button data-i="' + i + '" data-a="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>').join('') + '<button id="s">返事を送る</button>';
   w.onclick = e => {
     const t = e.target;
     if (t.id === 's') return go();
     if (t.dataset.i == null) return;
     const x = j.items[t.dataset.i];
-    ans[x.ymd + x.kind] = +t.dataset.a;
+    ans[x.ymd + x.kind] = t.dataset.a;
     t.parentNode.querySelectorAll('button').forEach(c => c.classList.toggle('on', c === t));
   };
 }
