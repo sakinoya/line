@@ -87,7 +87,7 @@ async function pick(msg1, next, copy) {
   b.style.display = 'inline-block';
 }
 async function decide(q) {
-  const base = EXEC + '?cf=' + encodeURIComponent(q.get('cf')) + '&n=' + encodeURIComponent(q.get('n') || '') + '&at=' + encodeURIComponent(q.get('at') || '') + '&k=' + encodeURIComponent(q.get('k') || '') + '&x=' + encodeURIComponent(q.get('x') || '');
+  const base = EXEC + '?cf=' + encodeURIComponent(q.get('cf')) + '&n=' + encodeURIComponent(q.get('n') || '') + '&at=' + encodeURIComponent(q.get('at') || '') + '&k=' + encodeURIComponent(q.get('k') || '') + '&x=' + encodeURIComponent(q.get('x') || '') + '&t=' + encodeURIComponent(q.get('t') || '');
   const j = await (await fetch(base)).json();
   if (j.error) { m.textContent = j.error; return; }
   if (!liff.isApiAvailable('shareTargetPicker')) { m.textContent = 'このLINEでは送れません。LINEを最新にしてください。'; return; }
