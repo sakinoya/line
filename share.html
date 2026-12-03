@@ -57,7 +57,7 @@ async function reply(q) {
     const s = j.items.filter(x => ans[x.ymd + x.kind] != null).map(x => x.ymd + ':' + x.kind + ':' + ans[x.ymd + x.kind]).join(',');
     if (!s) { m.textContent = '○か✕を選んでから送ってください。'; return; }
     m.textContent = '送っています…';
-    const r = await (await fetch(base + '&ans=' + encodeURIComponent(s) + '&n=' + encodeURIComponent(name) + '&id=' + encodeURIComponent(id))).json();
+    const r = await (await fetch(base + '&ans=' + encodeURIComponent(s) + '&idt=' + encodeURIComponent(liff.getIDToken() || ''))).json();
     if (r.ok) { w.innerHTML = ''; m.textContent = '返事を送りました。ありがとうございます！'; setTimeout(() => liff.closeWindow(), 1500); }
     else m.textContent = r.error || '送れませんでした。';
   };
