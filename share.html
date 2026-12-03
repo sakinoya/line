@@ -3,27 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>友だちに送る</title>
+<title>さきのや</title>
 <style>
 body{font-family:-apple-system,"Hiragino Sans",sans-serif;background:#faf7f2;color:#2b2622;margin:0;text-align:center;padding:160px 20px 20px}
 p{font-size:18px;line-height:1.6}
 button{background:#b5602a;color:#fff;border:0;border-radius:12px;font-size:20px;font-weight:bold;padding:16px 28px;margin-top:16px}
+body.rep{padding:28px 16px;text-align:left}
+.it{display:flex;align-items:center;gap:8px;border-bottom:1px solid #d9d2c8;padding:10px 0;font-size:17px}
+.it span{flex:1}
+.it button{margin:0;padding:8px 16px;font-size:18px;background:#fff;color:#2b2622;border:1.5px solid #2b2622;border-radius:10px}
+.it button.on{background:#2b2622;color:#fff}
+#s{width:100%;margin-top:20px}
 </style>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 </head>
 <body>
 <div>
 <p id="m">読み込み中…</p>
+<div id="w"></div>
 <button id="b" style="display:none">友だちを選んで送る</button>
 </div>
 <script>
 const LIFF_ID = '2012939053-j3ztvho0';
 const EXEC = 'https://script.google.com/macros/s/AKfycbxKgd_E8ybiAxn95B9MVo4l_6juEw6QUq2_lT5EZ-AIovZWEa-zF_lXZXJsuXOLzwJ8DQ/exec';
-const m = document.getElementById('m'), b = document.getElementById('b');
+const m = document.getElementById('m'), b = document.getElementById('b'), w = document.getElementById('w');
 let msg = null;
 function params() {
   let q = new URLSearchParams(location.search);
-  if (!q.get('t') && q.get('liff.state')) q = new URLSearchParams(q.get('liff.state').replace(/^[^?]*\?/, ''));
+  if (!q.get('t') && !q.get('r') && q.get('liff.state')) q = new URLSearchParams(q.get('liff.state').replace(/^[^?]*\?/, ''));
   return q;
 }
 async function send() {
@@ -34,8 +41,40 @@ async function send() {
   } catch (e) { m.textContent = '送れませんでした：' + e.message; b.style.display = 'inline-block'; }
 }
 b.onclick = send;
+async function reply(q) {
+  document.body.className = 'rep';
+  if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+  let name = '', id = '';
+  try { const pr = await liff.getProfile(); name = pr.displayName; id = pr.userId; } catch (e) { }
+  const base = EXEC + '?rep=1&r=' + encodeURIComponent(q.get('r')) + '&d=' + encodeURIComponent(q.get('d') || '') + '&k=' + encodeURIComponent(q.get('k') || '');
+  const j = await (await fetch(base)).json();
+  if (j.error) { m.textContent = j.error; return; }
+  if (!j.items.length) { m.textContent = 'もう全部決まりました。ありがとうございます。'; return; }
+  const ans = {};
+  const go = async () => {
+    const s = j.items.filter(x => ans[x.ymd + x.kind] != null).map(x => x.ymd + ':' + x.kind + ':' + ans[x.ymd + x.kind]).join(',');
+    if (!s) { m.textContent = '○か✕を選んでから送ってください。'; return; }
+    m.textContent = '送っています…';
+    const r = await (await fetch(base + '&ans=' + encodeURIComponent(s) + '&n=' + encodeURIComponent(name) + '&id=' + encodeURIComponent(id))).json();
+    if (r.ok) { w.innerHTML = ''; m.textContent = '返事を送りました。ありがとうございます！'; setTimeout(() => liff.closeWindow(), 1500); }
+    else m.textContent = r.error || '送れませんでした。';
+  };
+  const a = q.get('a');
+  if (a === '0' || a === '1') { j.items.forEach(x => { ans[x.ymd + x.kind] = +a; }); return go(); }
+  m.textContent = '来られる日に○、来られない日に✕を押して、「返事を送る」を押してください。';
+  w.innerHTML = j.items.map((x, i) => '<div class="it"><span>' + x.label + '</span><button data-i="' + i + '" data-a="1">○</button><button data-i="' + i + '" data-a="0">✕</button></div>').join('') + '<button id="s">返事を送る</button>';
+  w.onclick = e => {
+    const t = e.target;
+    if (t.id === 's') return go();
+    if (t.dataset.i == null) return;
+    const x = j.items[t.dataset.i];
+    ans[x.ymd + x.kind] = +t.dataset.a;
+    t.parentNode.querySelectorAll('button').forEach(c => c.classList.toggle('on', c === t));
+  };
+}
 liff.init({ liffId: LIFF_ID }).then(async () => {
   const q = params();
+  if (q.get('r')) return reply(q);
   const u = EXEC + '?share=1&t=' + encodeURIComponent(q.get('t') || '') + '&d=' + encodeURIComponent(q.get('d') || '') + '&k=' + encodeURIComponent(q.get('k') || '');
   const j = await (await fetch(u)).json();
   if (j.error) { m.textContent = j.error; return; }
