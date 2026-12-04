@@ -112,9 +112,8 @@ liff.init({ liffId: LIFF_ID }).then(async () => {
   if (j.error) { m.textContent = j.error; return; }
   msg = j.msg;
   if (!liff.isApiAvailable('shareTargetPicker')) { m.textContent = 'このLINEでは送れません。LINEを最新にしてください。'; return; }
-  m.textContent = '下のボタンを押して、送る相手を選んでね。';
-  b.textContent = '友だちを選ぶ';
-  b.style.display = 'inline-block';
+  m.textContent = '送る準備ができました。';
+  send();
 }).catch(e => { m.textContent = '開けませんでした：' + e.message; });
 </script>
 </body>
